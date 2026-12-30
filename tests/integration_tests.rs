@@ -91,6 +91,96 @@ mod yaml_tests {
         const PATH: &'static str = "config.yml";
     }
 
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    #[serde(tag = "kind", rename_all = "snake_case")]
+    enum Curve {
+        Flat,
+        Geometric { ratio: f32 },
+    }
+
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct Shortcut {
+        key: String,
+        #[serde(default)]
+        modifiers: Vec<String>,
+    }
+
+    /// The shapes a game's config file is made of: comments, nested maps, lists of maps, tagged
+    /// enums, whole numbers for floats, quoted text that looks like another type, and absent or
+    /// null options.
+    #[derive(Resource, Debug, Serialize, Deserialize, PartialEq)]
+    struct RichConfig {
+        frame_limit: Option<u32>,
+        absent: Option<u32>,
+        speed: f32,
+        enabled: bool,
+        version: String,
+        curve: Curve,
+        other_curve: Curve,
+        shortcuts: Vec<Shortcut>,
+    }
+
+    impl ConfigFile for RichConfig {
+        const PATH: &'static str = "rich.yaml";
+    }
+
+    #[test]
+    fn test_load_nested_yaml_config() {
+        run_config_test::<RichConfig, _>(
+            Some(
+                r#"# A comment line
+frame_limit: null
+speed: 3 # a whole number for a float
+enabled: true
+version: "1.0"
+curve:
+  kind: geometric
+  ratio: 1.5
+other_curve: { kind: flat }
+shortcuts:
+  - key: "Space"
+  - key: KeyS
+    modifiers: [Shift, Control]
+"#,
+            ),
+            vec![],
+            |app, load_result| {
+                load_result.unwrap();
+                assert_eq!(
+                    app.world().get_resource::<RichConfig>().unwrap(),
+                    &RichConfig {
+                        frame_limit: None,
+                        absent: None,
+                        speed: 3.0,
+                        enabled: true,
+                        version: "1.0".to_string(),
+                        curve: Curve::Geometric { ratio: 1.5 },
+                        other_curve: Curve::Flat,
+                        shortcuts: vec![
+                            Shortcut { key: "Space".to_string(), modifiers: vec![] },
+                            Shortcut {
+                                key: "KeyS".to_string(),
+                                modifiers: vec!["Shift".to_string(), "Control".to_string()],
+                            },
+                        ],
+                    }
+                );
+            },
+        );
+    }
+
+    #[test]
+    fn test_load_yaml_with_duplicate_key() {
+        run_config_test::<TestConfig, _>(
+            Some("value: 1\nvalue: 2\nname: test\n"),
+            vec![],
+            |_app, load_result| {
+                let err = load_result.unwrap_err().to_string();
+                assert!(err.contains("YAML parsing error"), "{err}");
+            },
+        );
+    }
+
     #[test]
     fn test_load_valid_yml_config() {
         run_config_test::<TestYmlConfig, _>(

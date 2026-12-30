@@ -23,7 +23,7 @@
 //!
 //! At least one format feature must be enabled. To use multiple formats:
 //! ```toml
-//! bevy_config_file = { version = "0.2", features = ["yaml", "json", "ron"] }
+//! bevy_config_file = { version = "0.6", features = ["yaml", "json", "ron"] }
 //! ```
 //!
 //! # Quick Start
@@ -101,7 +101,7 @@ use std::{env, fs};
 pub enum LoadConfigError {
     /// Error parsing YAML content
     #[cfg(feature = "yaml")]
-    Yaml(serde_yml::Error),
+    Yaml(serde_saphyr::Error),
     /// Error parsing or serializing JSON content
     Json(serde_json::Error),
     /// Error parsing RON content
@@ -433,7 +433,7 @@ where
     let ext = config_path.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
     let base_config: T = match ext {
         #[cfg(feature = "yaml")]
-        "yaml" | "yml" => serde_yml::from_str(&content).map_err(LoadConfigError::Yaml)?,
+        "yaml" | "yml" => serde_saphyr::from_str(&content).map_err(LoadConfigError::Yaml)?,
         #[cfg(feature = "json")]
         "json" => serde_json::from_str(&content).map_err(LoadConfigError::Json)?,
         #[cfg(feature = "ron")]
