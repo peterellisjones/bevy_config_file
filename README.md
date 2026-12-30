@@ -17,20 +17,20 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-bevy_config_file = "0.5"
+bevy_config_file = "0.6"
 ```
 
 This enables the default features (`yaml` and `logging`). To use other formats, enable the corresponding features:
 
 ```toml
 # YAML + JSON
-bevy_config_file = { version = "0.5", features = ["yaml", "json"] }
+bevy_config_file = { version = "0.6", features = ["yaml", "json"] }
 
 # All formats
-bevy_config_file = { version = "0.5", features = ["yaml", "json", "ron"] }
+bevy_config_file = { version = "0.6", features = ["yaml", "json", "ron"] }
 
 # JSON only, no logging
-bevy_config_file = { version = "0.5", default-features = false, features = ["json"] }
+bevy_config_file = { version = "0.6", default-features = false, features = ["json"] }
 ```
 
 ## Cargo Features
@@ -181,6 +181,17 @@ App::new()
     .add_plugins(config_file_plugin::<InputSettings>)
     .run();
 ```
+
+## Upgrading from 0.5
+
+YAML is now read by [`serde-saphyr`](https://crates.io/crates/serde-saphyr) instead of `serde_yml`, whose parser had a known vulnerability (RUSTSEC-2026-0333).
+
+- `LoadConfigError::Yaml` holds a `serde_saphyr::Error`.
+- A key given twice in a map is an error. Before, the last one won.
+- A file with more than one YAML document is an error. Before, only the first was read.
+- Unquoted `yes`, `no`, `on` and `off` are read as booleans where the field is a `bool`.
+
+JSON and RON are unchanged.
 
 ## AI assistance
 
